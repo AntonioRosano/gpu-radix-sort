@@ -23,6 +23,12 @@ if(OpenMP_CXX_FOUND)
 	target_link_libraries(cpu_radix_sort PUBLIC OpenMP::OpenMP_CXX)
 endif()
 
+add_executable(bench_cpu
+	src/bench_cpu.cpp
+)
+target_link_libraries(bench_cpu PRIVATE cpu_radix_sort)
+target_compile_options(bench_cpu PRIVATE -Wall -Wextra)
+
 enable_testing()
 
 add_executable(test_cpu_radix
