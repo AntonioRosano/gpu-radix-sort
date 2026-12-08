@@ -111,6 +111,16 @@ int main(void)
 		}
 	}
 
+#ifdef _OPENMP
+	for (size_t s = 0; s < nsizes; ++s) {
+		for (size_t d = 0; d < ndists; ++d) {
+			if (run_case("radix_omp", radix_sort_omp, sizes[s], dists[d]) != 0) {
+				return 1;
+			}
+		}
+	}
+#endif
+
 	puts("OK");
 	return 0;
 }
