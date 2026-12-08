@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,12 +84,22 @@ static void std_sort_wrapper(size_t nels, uint32_t *h_keys)
 	std::sort(h_keys, h_keys + nels);
 }
 
+static int is_valid_dist(const char *dist)
+{
+	return strcmp(dist, "random") == 0 ||
+		strcmp(dist, "sorted") == 0 ||
+		strcmp(dist, "reverse") == 0 ||
+		strcmp(dist, "dup") == 0;
+}
+
 static void report_radix(const char *label, size_t nels, double ms,
 	const uint32_t *h_got, const uint32_t *h_ref)
 {
-	double gkeys_s = (double)nels / ms / 1e6;
+	double gkeys_s = (ms > 0.0) ? ((double)nels / ms / 1e6) : 0.0;
 	// 4 passes * (2 reads + 1 write) * 4 bytes per uint32_t key.
-	double eff_gb_s = 4.0 * 3.0 * (double)nels * (double)sizeof(uint32_t) / ms / 1e6;
+	double eff_gb_s = (ms > 0.0)
+		? (4.0 * 3.0 * (double)nels * (double)sizeof(uint32_t) / ms / 1e6)
+		: 0.0;
 	double temp_mb = (double)radix_sort_temp_bytes(nels) / (1024.0 * 1024.0);
 
 	printf("%-13s %8.3fms %6.2fGB/s %6.3fGKeys/s %6.2fMB ",
@@ -104,17 +115,24 @@ int main(int argc, char *argv[])
 		error("usage: bench_cpu <nels> [random|sorted|reverse|dup]");
 	}
 
-	if (argv[1][0] == '-') {
-		error("nels must be > 0");
+	if (argv[1][0] < '0' || argv[1][0] > '9') {
+		error("nels must be a positive integer");
 	}
+	errno = 0;
 	char *endptr = NULL;
 	unsigned long long parsed = strtoull(argv[1], &endptr, 10);
-	if (!endptr || *endptr != '\0' || parsed == 0) {
+	if (errno == ERANGE || !endptr || *endptr != '\0' || parsed == 0) {
 		error("nels must be a positive integer");
+	}
+	if (parsed > SIZE_MAX / sizeof(uint32_t)) {
+		error("nels too large");
 	}
 
 	size_t nels = (size_t)parsed;
 	const char *dist = (argc == 3) ? argv[2] : "random";
+	if (!is_valid_dist(dist)) {
+		error("unknown distribution (use: random, sorted, reverse, dup)");
+	}
 	size_t bytes = nels * sizeof(uint32_t);
 
 	uint32_t *h_src = (uint32_t *)malloc(bytes);
@@ -132,7 +150,7 @@ int main(int argc, char *argv[])
 
 	// 1. std::sort baseline (also produces h_ref for verification).
 	double ms_std = run_timed(nels, h_src, h_ref, std_sort_wrapper);
-	double gkeys_std = (double)nels / ms_std / 1e6;
+	double gkeys_std = (ms_std > 0.0) ? ((double)nels / ms_std / 1e6) : 0.0;
 	printf("%-13s %8.3fms      -    %6.3fGKeys/s   0.00MB OK\n",
 		"std::sort:", ms_std, gkeys_std);
 

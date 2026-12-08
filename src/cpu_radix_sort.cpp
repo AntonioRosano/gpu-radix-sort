@@ -1,5 +1,6 @@
 #include "cpu_radix_sort.hpp"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,9 @@ void radix_sort_serial(size_t nels, uint32_t *h_keys)
 {
 	if (nels <= 1) {
 		return;
+	}
+	if (nels > SIZE_MAX / sizeof(uint32_t)) {
+		error("nels too large");
 	}
 
 	uint32_t *h_tmp = (uint32_t *)malloc(nels * sizeof(uint32_t));
@@ -90,6 +94,9 @@ void radix_sort_omp(size_t nels, uint32_t *h_keys)
 {
 	if (nels <= 1) {
 		return;
+	}
+	if (nels > SIZE_MAX / sizeof(uint32_t)) {
+		error("nels too large");
 	}
 
 	uint32_t *h_tmp = (uint32_t *)malloc(nels * sizeof(uint32_t));

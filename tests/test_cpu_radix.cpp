@@ -77,6 +77,8 @@ static int run_case(const char *label, void (*sort_fn)(size_t, uint32_t *),
 		h_got = (uint32_t *)malloc(nels * sizeof(uint32_t));
 		h_ref = (uint32_t *)malloc(nels * sizeof(uint32_t));
 		if (!h_got || !h_ref) {
+			free(h_got);
+			free(h_ref);
 			error("malloc failed");
 		}
 		fill_keys(nels, h_got, dist);
@@ -111,7 +113,6 @@ int main(void)
 		}
 	}
 
-#ifdef _OPENMP
 	for (size_t s = 0; s < nsizes; ++s) {
 		for (size_t d = 0; d < ndists; ++d) {
 			if (run_case("radix_omp", radix_sort_omp, sizes[s], dists[d]) != 0) {
@@ -119,7 +120,6 @@ int main(void)
 			}
 		}
 	}
-#endif
 
 	puts("OK");
 	return 0;
