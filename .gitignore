@@ -15,3 +15,7 @@ progetto_radix_sort.md
 .clice/
 
 AGENTS.md
+
+src/cuda_runtime.h
+
+SPIEGAZIONI.md

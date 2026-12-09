@@ -38,3 +38,44 @@ target_link_libraries(test_cpu_radix PRIVATE cpu_radix_sort)
 target_compile_options(test_cpu_radix PRIVATE -Wall -Wextra)
 
 add_test(NAME test_cpu_radix COMMAND test_cpu_radix)
+
+include(CheckLanguage)
+check_language(CUDA)
+if(CMAKE_CUDA_COMPILER)
+	if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+		set(CMAKE_CUDA_ARCHITECTURES native)
+	endif()
+	enable_language(CUDA)
+	set(CMAKE_CUDA_STANDARD 17)
+	set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+	set(CMAKE_CUDA_EXTENSIONS OFF)
+
+	add_library(gpu_naive_radix_sort STATIC
+		src/gpu_naive_radix_sort.cu
+	)
+	target_include_directories(gpu_naive_radix_sort PUBLIC
+		${CMAKE_CURRENT_SOURCE_DIR}/src
+	)
+	target_compile_options(gpu_naive_radix_sort PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(bench_gpu_naive
+		src/bench_gpu_naive.cu
+	)
+	target_link_libraries(bench_gpu_naive PRIVATE gpu_naive_radix_sort)
+	target_compile_options(bench_gpu_naive PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(test_gpu_naive
+		tests/test_gpu_naive.cu
+	)
+	target_link_libraries(test_gpu_naive PRIVATE gpu_naive_radix_sort)
+	target_compile_options(test_gpu_naive PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+	add_test(NAME test_gpu_naive COMMAND test_gpu_naive)
+else()
+	message(STATUS "CUDA compiler not found: skipping GPU targets")
+endif()
