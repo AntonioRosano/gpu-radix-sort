@@ -76,6 +76,33 @@ if(CMAKE_CUDA_COMPILER)
 		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
 	)
 	add_test(NAME test_gpu_naive COMMAND test_gpu_naive)
+
+	add_library(gpu_opt_radix_sort STATIC
+		src/gpu_opt_radix_sort.cu
+	)
+	target_include_directories(gpu_opt_radix_sort PUBLIC
+		${CMAKE_CURRENT_SOURCE_DIR}/src
+	)
+	target_compile_options(gpu_opt_radix_sort PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(bench_gpu_opt
+		src/bench_gpu_opt.cu
+	)
+	target_link_libraries(bench_gpu_opt PRIVATE gpu_opt_radix_sort)
+	target_compile_options(bench_gpu_opt PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(test_gpu_opt
+		tests/test_gpu_opt.cu
+	)
+	target_link_libraries(test_gpu_opt PRIVATE gpu_opt_radix_sort)
+	target_compile_options(test_gpu_opt PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+	add_test(NAME test_gpu_opt COMMAND test_gpu_opt)
 else()
 	message(STATUS "CUDA compiler not found: skipping GPU targets")
 endif()
