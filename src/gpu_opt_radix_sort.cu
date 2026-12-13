@@ -83,7 +83,6 @@ size_t gpu_opt_radix_sort_temp_bytes(size_t nels, unsigned lws, unsigned radix_b
 __device__
 static inline uint32_t warp_inclusive_scan(uint32_t val, unsigned lane)
 {
-	#pragma unroll
 	for (unsigned offset = 1; offset < WARP_SIZE; offset <<= 1) {
 		uint32_t n = __shfl_up_sync(UINT_MAX, val, offset);
 		if (lane >= offset) {
@@ -141,7 +140,7 @@ void histogram_k(uint32_t nels, const uint32_t * __restrict__ d_src,
 	extern __shared__ uint32_t s_hist[];
 
 	unsigned tid = threadIdx.x;
-	unsigned tile_size = ITEMS_PER_THREAD * blockDim.x;
+	unsigned tile_size = ITEMS_PER_THREAD * blockDim.x;	//how many elements a block can process
 	size_t block_base = (size_t)blockIdx.x * tile_size;
 	unsigned mask = radix - 1u;
 
@@ -150,6 +149,7 @@ void histogram_k(uint32_t nels, const uint32_t * __restrict__ d_src,
 	}
 	__syncthreads();
 
+	//if a block is full
 	if (block_base + tile_size <= nels && (((uintptr_t)d_src & 15u) == 0u)) {
 		const uint4 *d_src_vec = reinterpret_cast<const uint4 *>(d_src);
 		uint4 v = d_src_vec[(size_t)blockIdx.x * blockDim.x + tid];
@@ -157,13 +157,12 @@ void histogram_k(uint32_t nels, const uint32_t * __restrict__ d_src,
 		atomicAdd(&s_hist[(v.y >> shift) & mask], 1u);
 		atomicAdd(&s_hist[(v.z >> shift) & mask], 1u);
 		atomicAdd(&s_hist[(v.w >> shift) & mask], 1u);
-	} else {
+	} else {		//if a block is not full
 		unsigned valid = (block_base < nels) ? (unsigned)(nels - block_base) : 0u;
 		if (valid > tile_size) {
 			valid = tile_size;
 		}
 		unsigned base = ITEMS_PER_THREAD * tid;
-		#pragma unroll
 		for (unsigned k = 0; k < ITEMS_PER_THREAD; ++k) {
 			unsigned idx = base + k;
 			if (idx < valid) {
@@ -249,7 +248,6 @@ void scatter_k(uint32_t nels, const uint32_t * __restrict__ d_src,
 	} else {
 		// Pad slots >= valid with 0xFFFFFFFFu (highest digit) so stable sorting
 		// keeps all padding strictly at indices [valid .. tile_size - 1].
-		#pragma unroll
 		for (unsigned k = 0; k < ITEMS_PER_THREAD; ++k) {
 			unsigned idx = base + k;
 			s_keys_a[idx] = (idx < valid) ? d_src[block_base + idx] : 0xFFFFFFFFu;
