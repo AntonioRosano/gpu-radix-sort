@@ -103,6 +103,33 @@ if(CMAKE_CUDA_COMPILER)
 		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
 	)
 	add_test(NAME test_gpu_opt COMMAND test_gpu_opt)
+
+	add_library(gpu_onesweep_radix_sort STATIC
+		src/gpu_onesweep_radix_sort.cu
+	)
+	target_include_directories(gpu_onesweep_radix_sort PUBLIC
+		${CMAKE_CURRENT_SOURCE_DIR}/src
+	)
+	target_compile_options(gpu_onesweep_radix_sort PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(bench_gpu_onesweep
+		src/bench_gpu_onesweep.cu
+	)
+	target_link_libraries(bench_gpu_onesweep PRIVATE gpu_onesweep_radix_sort)
+	target_compile_options(bench_gpu_onesweep PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+
+	add_executable(test_gpu_onesweep
+		tests/test_gpu_onesweep.cu
+	)
+	target_link_libraries(test_gpu_onesweep PRIVATE gpu_onesweep_radix_sort)
+	target_compile_options(test_gpu_onesweep PRIVATE
+		$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>
+	)
+	add_test(NAME test_gpu_onesweep COMMAND test_gpu_onesweep)
 else()
 	message(STATUS "CUDA compiler not found: skipping GPU targets")
 endif()
